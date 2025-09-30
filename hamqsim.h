@@ -15,7 +15,6 @@ void Ham_simulator(
 		ap_uint<32> n_qubits,
 	    ap_uint<BUS_WIDTH>* input_vector,
 		ap_uint<BUS_WIDTH>* output_vector,
-		ap_uint<32> n_hterms,
 		ap_uint<2>* hamiltonian
 );
 
