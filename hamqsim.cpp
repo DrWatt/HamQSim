@@ -50,47 +50,52 @@ void Ham_simulator(
 	#pragma HLS INTERFACE ap_ctrl_none port=return
     // #pragma HLS PIPELINE
 
+	ap_uint<32> temp[N_INPUT];
+	ap_uint<32> in_temp[N_INPUT];
+	ap_uint<2> h_temp[N_INPUT];
+	#pragma HLS ARRAY_PARTITION variable=temp complete
+	#pragma HLS ARRAY_PARTITION variable=in_temp complete
+	#pragma HLS ARRAY_PARTITION variable=h_temp complete
 
-
-
-	ap_uint<32> temp_vect[MAX_SIZE] = {0};
-	#pragma HLS ARRAY_PARTITION variable=temp_vect complete dim=1
-
-
-	for (int k = 0; k < n_qubits; ++k){
-		temp_vect[k] = (ap_uint<32>)0;
-	}
-	//printf("n_qubits=%u, n_hterms=%u\n", (unsigned)n_qubits, (unsigned)n_hterms);
-		//std::cout << "temp_vect results\n";
-		for (int j = 0; j < n_qubits; ++j){
-			//#pragma HLS PIPELINE II=2
-
-			int word_index   = j / INT_PER_BURST;
-			int element_index = j % INT_PER_BURST;
-
-			ap_uint<32> val   = input_vector[word_index].range(32*(element_index+1)-1, 32*element_index);
-			ap_uint<32> result;
-			switch (hamiltonian[j]) {
-			case 0: result = ap_xor(val); break;
-			case 1: result = ap_or(val); break;
-			case 2: result = ap_and(val); break;
-			case 3: result = ap_and(val); break;
-			default: result = val;
-			}
-
-			// Write partial result to output vector
-			int out_index    = (j) / INT_PER_BURST;
-			int out_element  = (j) % INT_PER_BURST;
-			output_vector[out_index].range(32*(out_element+1)-1, 32*out_element) = result;
-
-
-
-		}
-		//std::cout << '\n';
-	/*for (int i = 0; i < n_qubits; ++i){
-		#pragma HLS UNROLL
+	for (int i = 0; i < N_INPUT; ++i){
+		#pragma HLS PIPELINE II=2
 		int word_index   = i / INT_PER_BURST;
 		int element_index = i % INT_PER_BURST;
-		output_vector[word_index].range(32*(element_index+1)-1, 32*element_index) = temp_vect[i];
-	}*/
+		in_temp[i] = input_vector[word_index].range(32*(element_index+1)-1, 32*element_index);
+		h_temp[i] = hamiltonian[i];
+		if (i==n_qubits) break;
+	}
+
+
+
+	for (int j = 0; j < N_INPUT; ++j){
+		//#pragma HLS PIPELINE II=2
+		#pragma HLS UNROLL
+		int word_index   = j / INT_PER_BURST;
+		int element_index = j % INT_PER_BURST;
+
+		ap_uint<32> val   = in_temp[j];
+		//ap_uint<32> result;
+		switch (h_temp[j]) {
+		case 0: temp[j] = ap_xor(val); break;
+		case 1: temp[j] = ap_or(val); break;
+		case 2: temp[j] = ap_and(val); break;
+		case 3: temp[j] = ap_and(val); break;
+		default: temp[j] = val;
+		}
+
+		// Write partial result to output vector
+		//int out_index    = (j) / INT_PER_BURST;
+		//int out_element  = (j) % INT_PER_BURST;
+		//output_vector[out_index].range(32*(out_element+1)-1, 32*out_element) = result;
+		if (j==n_qubits) break;
+	}
+		//std::cout << '\n';
+	for (int i = 0; i < N_INPUT; ++i){
+		#pragma HLS PIPELINE II=16
+		int word_index   = i / INT_PER_BURST;
+		int element_index = i % INT_PER_BURST;
+		output_vector[word_index].range(32*(element_index+1)-1, 32*element_index) = temp[i];
+		if (i==n_qubits) break;
+	}
 }

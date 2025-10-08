@@ -3,7 +3,7 @@
 
 #include "ap_int.h"
 //#include "hls_stream.h"
-#define N_INPUT 8
+#define N_INPUT 1024
 #define BUS_WIDTH 64
 #define INT_PER_BURST (BUS_WIDTH / 32)
 
